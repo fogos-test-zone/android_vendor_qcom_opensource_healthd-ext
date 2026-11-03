@@ -73,6 +73,17 @@ void qti_healthd_board_init(struct healthd_config *hc)
     hc->ignorePowerSupplyNames.push_back(android::String8(ucsiPSYNames[1]));
     hc->ignorePowerSupplyNames.push_back(android::String8(ucsiPSYNames[2]));
 
+#ifdef __ANDROID_RECOVERY__
+    char device[PROPERTY_VALUE_MAX] = {};
+    property_get("ro.product.device", device, "");
+    if (!strcmp(device, "fogos") &&
+        access("/sys/class/power_supply/battery/capacity", R_OK) != 0 &&
+        access("/sys/class/power_supply/qcom_battery/capacity", R_OK) == 0) {
+        // BatteryMonitor selects qcom_battery for this recovery configuration.
+        return;
+    }
+#endif
+
     is_no_batt_psy = property_get_bool("persist.vendor.hal_health.no_batt_psy", false);
 
     if (soc <= 0 && (fp = fopen("/sys/devices/soc0/soc_id", "r")) != NULL) {
